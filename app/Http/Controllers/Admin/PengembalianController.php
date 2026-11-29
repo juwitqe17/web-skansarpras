@@ -120,7 +120,7 @@ class PengembalianController extends Controller
                 'admin_id'             => auth()->id(),
                 'tanggal_pengembalian' => now(),
                 'kondisi_pengembalian' => $validated['kondisi_pengembalian'],
-                'kelayakan'            => $kelayakanText,
+                'kelayakan'            => $validated['kelayakan'] ?? [],
                 'catatan'              => $validated['catatan'] ?? null,
                 'status'               => 'selesai',
             ]);

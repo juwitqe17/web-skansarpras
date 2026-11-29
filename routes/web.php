@@ -13,6 +13,7 @@ use App\Http\Controllers\Peminjam\SaranaController as PeminjamSaranaController;
 use App\Http\Controllers\Peminjam\RiwayatController;
 use App\Http\Controllers\Peminjam\RiwayatHapusController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 
 Route::get('/', fn () => view('homepage'))->name('homepage');
 
@@ -82,7 +83,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('/jadwal/{jadwalPenggunaan}', [JadwalPenggunaanController::class, 'show'])->name('jadwal.show');
         Route::get('/jadwal/export-pdf', [JadwalPenggunaanController::class, 'exportPdf'])->name('admin.jadwal.export-pdf');
 
+        Route::post('/notifikasi/baca-semua', function (Request $request) {
+        $request->user()?->unreadNotifications->markAsRead();
 
+        return response()->json([
+            'ok'           => true,
+            'unread_count' => 0,
+        ]);
+    })->name('admin.notifikasi.baca-semua');
 
     });
 
