@@ -164,10 +164,19 @@
                             @error('tanggal_peminjaman') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
                         </div>
                         <div class="sm:col-span-3">
-                            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-sm font-semibold">Jam Pelajaran</span>
-                                <span class="text-xs text-gray-400">Klik satu jam, lalu klik jam lain untuk memperpanjang. Jam pelajaran terakhir berakhir pukul {{ $jamTerakhir }}.</span>
+                                <div class="flex gap-2 text-xs">
+                                    <button type="button" id="jam-semua"
+                                            class="rounded-lg border border-gray-200 bg-white px-2.5 py-1 font-medium text-gray-600 transition hover:bg-slate-50">Pilih seharian</button>
+                                    <button type="button" id="jam-reset"
+                                            class="rounded-lg border border-gray-200 bg-white px-2.5 py-1 font-medium text-gray-600 transition hover:bg-slate-50">Reset</button>
+                                </div>
                             </div>
+                            <p class="mt-1 text-xs text-gray-400">
+                                Klik jam untuk memilih, klik jam lain di depan atau belakangnya untuk memperpanjang (bisa sampai seharian).
+                                Klik jam di ujung pilihan untuk memperpendek. Jam pelajaran terakhir berakhir pukul {{ $jamTerakhir }}.
+                            </p>
 
                             <input type="hidden" id="waktu_mulai" name="waktu_mulai" value="{{ old('waktu_mulai') }}">
                             <input type="hidden" id="waktu_selesai" name="waktu_selesai" value="{{ old('waktu_selesai') }}">
@@ -285,7 +294,7 @@
     const jam = Array.from(document.querySelectorAll('#jam-grid .jam'));
     const jamInfo = $('jam-info');
     const pilihanLama = @json($pilihanLama);
-    let awal = null, akhir = null, tahap = 0; // tahap: 0 kosong, 1 satu jam dipilih, 2 rentang jam
+    let awal = null, akhir = null; // indeks jam pertama dan terakhir yang dipilih
 
     function gambarJam() {
         jam.forEach((b, i) => {
@@ -303,24 +312,35 @@
             const nama = awal === akhir
                 ? jam[awal].dataset.nama
                 : jam[awal].dataset.nama + ' sampai ' + jam[akhir].dataset.nama;
-            jamInfo.textContent = nama + ' (' + mulai.value + ' – ' + selesai.value + ')';
+            jamInfo.textContent = nama + ' (' + mulai.value + ' – ' + selesai.value + ') · ' + (akhir - awal + 1) + ' jam pelajaran';
             $('jam-error').classList.add('hidden');
         }
         perbarui();
     }
 
     jam.forEach((b, i) => b.addEventListener('click', () => {
-        if (tahap === 1) {
-            const lo = Math.min(awal, i), hi = Math.max(awal, i);
-            if (jam.slice(lo, hi + 1).some((x) => x.disabled)) { awal = akhir = i; tahap = 1; }
-            else { awal = lo; akhir = hi; tahap = 2; }
-        } else {
-            awal = akhir = i; tahap = 1; // klik pertama, atau mulai ulang setelah rentang dipilih
-        }
+        if (awal === null) { awal = akhir = i; }                 // pilihan pertama
+        else if (i < awal) { awal = i; }                         // perpanjang ke depan
+        else if (i > akhir) { akhir = i; }                       // perpanjang ke belakang
+        else if (awal === akhir) { awal = akhir = null; }        // klik satu-satunya jam: batalkan
+        else if (i === awal) { awal = awal + 1; }                // perpendek dari depan
+        else { akhir = (i === akhir) ? akhir - 1 : i; }          // perpendek dari belakang
+
+        // Rentang tidak boleh memuat jam yang sudah lewat
+        if (awal !== null && jam.slice(awal, akhir + 1).some((x) => x.disabled)) { awal = akhir = i; }
         gambarJam();
     }));
 
-    if (pilihanLama) { awal = pilihanLama.awal; akhir = pilihanLama.akhir; tahap = 2; }
+    $('jam-semua').addEventListener('click', () => {
+        const bisa = jam.map((b, i) => (b.disabled ? -1 : i)).filter((i) => i >= 0);
+        if (!bisa.length) return;
+        awal = bisa[0];
+        akhir = bisa[bisa.length - 1];
+        gambarJam();
+    });
+    $('jam-reset').addEventListener('click', () => { awal = akhir = null; gambarJam(); });
+
+    if (pilihanLama) { awal = pilihanLama.awal; akhir = pilihanLama.akhir; }
     gambarJam();
 
     mulai.form.addEventListener('submit', (e) => {

@@ -237,6 +237,7 @@
         }
 
         if (urlPoll) {
+            setTimeout(periksaNotifikasi, 1000); // periksa segera setelah halaman dibuka
             setInterval(periksaNotifikasi, INTERVAL_DETIK * 1000);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) periksaNotifikasi(); });
         }
