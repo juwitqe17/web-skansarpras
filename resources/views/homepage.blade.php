@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkanSarpras | Peminjaman Sarana & Prasarana SMK Negeri 1 Purwosari</title>
     <meta name="description" content="Pinjam sarana praktikum semua jurusan SMK Negeri 1 Purwosari lewat SkanSarpras.">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,18 +35,21 @@
 @php
     $loginUrl = Route::has('login') ? route('login') : url('/login');
 
-    // Data sarana lintas jurusan (contoh — nanti bisa dari database)
+    // 10 jurusan beserta salah satu sarana utama masing-masing
     $sarana = [
-        ['nama'=>'Axioo Hype 5','jurusan'=>'TKJ','img'=>'images/hype5.png','specs'=>['Core i5','SSD 512 GB'],'desc'=>'Praktikum jaringan & pemrograman.','tersedia'=>true],
-        ['nama'=>'Proyektor Epson','jurusan'=>'Umum','img'=>'images/proyektor.png','specs'=>['HDMI','3000 lumen'],'desc'=>'Presentasi kelas & seminar.','tersedia'=>false],
-        ['nama'=>'Kamera DSLR Canon','jurusan'=>'DKV','img'=>'images/kamera.png','specs'=>['18-55mm','Full HD'],'desc'=>'Dokumentasi & produksi konten.','tersedia'=>true],
-        ['nama'=>'Multimeter Digital','jurusan'=>'TKR','img'=>'images/multimeter.png','specs'=>['Auto-range'],'desc'=>'Praktikum kelistrikan otomotif.','tersedia'=>true],
-        ['nama'=>'Kalkulator Ilmiah','jurusan'=>'Akuntansi','img'=>'images/kalkulator.png','specs'=>['Scientific'],'desc'=>'Ujian & praktikum hitung.','tersedia'=>true],
-        ['nama'=>'Router Mikrotik','jurusan'=>'TKJ','img'=>'images/router.png','specs'=>['RB750'],'desc'=>'Konfigurasi jaringan lab.','tersedia'=>false],
-        ['nama'=>'Set Mikrofon','jurusan'=>'Umum','img'=>'images/mic.png','specs'=>['Wireless'],'desc'=>'Kegiatan panggung & rapat.','tersedia'=>true],
+        ['nama'=>'Timbangan Digital','jurusan'=>'APHP','img'=>'images/timbangan.jpg','specs'=>['Presisi','Pengolahan Pangan'],'desc'=>'Alat ukur berat presisi untuk menakar bahan baku atau hasil olahan pangan.','tersedia'=>true],
+        ['nama'=>'Cangkul','jurusan'=>'ATPH','img'=>'images/cangkul.png','specs'=>['Olah Tanah','Pertanian'],'desc'=>'Alat gali dan pengolah tanah untuk membuat bedengan atau lubang tanam.','tersedia'=>true],
+        ['nama'=>'Power Supply DC','jurusan'=>'MKT','img'=>'images/powersupply.jpg','specs'=>['Mikrokontroler','Otomasi'],'desc'=>'Sumber tegangan arus searah yang dapat diatur untuk menyuplai rangkaian elektronik dan aktuator.','tersedia'=>true],
+        ['nama'=>'Laptop','jurusan'=>'RPL','img'=>'images/laptop.jpg','specs'=>['Coding','Pengembangan Perangkat Lunak'],'desc'=>'Komputer portabel untuk ngoding, pengujian aplikasi, dan praktik pengembangan perangkat lunak.','tersedia'=>true],
+        ['nama'=>'Mikrotik','jurusan'=>'TKJ','img'=>'images/mikrotik.jpg','specs'=>['Routing','Jaringan'],'desc'=>'Perangkat router/jaringan untuk routing, firewall, manajemen bandwidth, dan konfigurasi jaringan.','tersedia'=>false],
+        ['nama'=>'Tripod Kamera','jurusan'=>'DKV','img'=>'images/tripod.jpg','specs'=>['Fotografi','Video'],'desc'=>'Perangkat penyangga atau penstabil kamera agar hasil foto dan video tidak goyang.','tersedia'=>true],
+        ['nama'=>'Mesin Bubut','jurusan'=>'TPM','img'=>'images/mesinbubut.jpg','specs'=>['Pemesinan','Presisi'],'desc'=>'Mesin perkakas untuk menyayat dan membentuk benda kerja silindris yang berputar.','tersedia'=>true],
+        ['nama'=>'Helm Las','jurusan'=>'TL','img'=>'images/helmlas.jpg','specs'=>['Safety','Pengelasan'],'desc'=>'Pelindung kepala dan wajah dengan kaca gelap penyaring cahaya busur las.','tersedia'=>true],
+        ['nama'=>'Kunci Momen','jurusan'=>'TKR','img'=>'images/kuncimomen.jpg','specs'=>['Otomotif','Bengkel'],'desc'=>'Kunci torsi untuk mengencangkan baut/mur sesuai nilai torsi spesifik pabrikan.','tersedia'=>true],
+        ['nama'=>'Kompresor Angin','jurusan'=>'TBKR','img'=>'images/kompresorangin.jpg','specs'=>['Udara Tekanan','Bodi & Cat'],'desc'=>'Mesin penghasil udara bertekanan untuk menggerakkan spray gun dan pembersihan.','tersedia'=>false],
     ];
 
-    // Rekap jumlah per jurusan untuk section "Jelajahi per Jurusan"
+    // Rekap jumlah per jurusan
     $perJurusan = collect($sarana)->groupBy('jurusan')->map->count();
 
     $kategori = ['Semua', ...$perJurusan->keys()->all()];
@@ -94,7 +98,7 @@
                     </h1>
 
                     <p class="mt-5 max-w-lg text-[15px] leading-relaxed text-slate-600">
-                        Dari laptop TKJ sampai kamera DKV — cek ketersediaan, ajukan peminjaman, dan pantau statusnya dengan akun akademik Anda.
+                        Dari laptop RPL sampai kamera DKV — cek ketersediaan, ajukan peminjaman, dan pantau statusnya dengan akun akademik Anda.
                     </p>
 
                     <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -164,7 +168,7 @@
                 <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
                     <div class="max-w-lg">
                         <h2 class="font-display text-3xl font-extrabold tracking-tight text-[var(--ink)] lg:text-4xl">Sarana lintas jurusan</h2>
-                        <p class="mt-2 text-[15px] leading-relaxed text-slate-600">Beberapa barang yang sering dipinjam. Filter berdasarkan jurusan.</p>
+                        <p class="mt-2 text-[15px] leading-relaxed text-slate-600">Pilihan sarana praktikum dari 10 jurusan. Filter berdasarkan jurusan.</p>
                     </div>
 
                     <div class="flex flex-wrap gap-2" id="filter">

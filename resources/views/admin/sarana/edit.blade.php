@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('page-content')
-<div class="p-6 max-w-6xl mx-auto">
+<div class="pt-1 pb-6 max-w-6xl mx-auto space-y-4 text-sm text-gray-800">
     <!-- Header -->
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Manajemen Sarana & Prasarana</h1>
