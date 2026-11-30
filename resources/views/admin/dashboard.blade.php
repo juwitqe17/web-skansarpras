@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
 @section('page-content')
-<div class="space-y-6 text-gray-800">
+<div class="space-y-6 text-gray-800 text-sm">
     <!-- Header -->
     <div>
-        <h1 class="text-3xl font-bold text-gray-900">Dasbor Admin</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Dasbor Admin</h1>
         <p class="mt-1 text-sm text-gray-500">Ringkasan pengajuan serta peminjaman sarana.</p>
     </div>
 
@@ -21,7 +21,7 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Total Sarana</span>
                 </div>
                 <div class="flex items-baseline space-x-2">
-                    <span class="text-3xl font-bold text-gray-900">{{ number_format($totalSarana ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-2xl font-bold text-gray-900">{{ number_format($totalSarana ?? 0, 0, ',', '.') }}</span>
                     <span class="text-xs text-gray-500">unit</span>
                 </div>
             </div>
@@ -37,7 +37,7 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Sarana Tersedia</span>
                 </div>
                 <div class="flex items-baseline space-x-2">
-                    <span class="text-3xl font-bold text-gray-900">{{ number_format($saranaTersedia ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-2xl font-bold text-gray-900">{{ number_format($saranaTersedia ?? 0, 0, ',', '.') }}</span>
                     <span class="text-xs text-gray-500">unit</span>
                 </div>
             </div>
@@ -53,7 +53,7 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Sedang Dipinjam</span>
                 </div>
                 <div class="flex items-baseline space-x-2">
-                    <span class="text-3xl font-bold text-gray-900">{{ number_format($sedangDipinjam ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-2xl font-bold text-gray-900">{{ number_format($sedangDipinjam ?? 0, 0, ',', '.') }}</span>
                     <span class="text-xs text-gray-500">unit</span>
                 </div>
             </div>
@@ -69,12 +69,12 @@
                     <span class="text-xs font-medium leading-tight">Pengajuan<br><span class="text-gray-300 font-normal">(Menunggu Persetujuan)</span></span>
                 </div>
                 <div class="flex items-baseline space-x-2 my-1">
-                    <span class="text-3xl font-bold">{{ $pengajuanMenunggu ?? 0 }}</span>
+                    <span class="text-2xl font-bold">{{ $pengajuanMenunggu ?? 0 }}</span>
                     <span class="text-xs text-emerald-200">pengajuan</span>
                 </div>
             </div>
             <div class="text-right mt-2">
-                <a href="{{ route('admin.pengajuan.index') }}" class="text-xs text-emerald-200 hover:text-white flex items-center justify-end space-x-1 transition-colors">
+                <a href="{{ route('admin.pengajuan.index') }}" class="text-xs font-medium text-emerald-200 hover:text-white inline-flex items-center justify-end space-x-1 transition-colors">
                     <span>Lihat antrean</span>
                     <span>&gt;</span>
                 </a>
@@ -99,7 +99,7 @@
 
             <!-- Tenggat Pengembalian -->
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-                <div class="flex items-center space-x-2 text-gray-700 font-semibold text-xs border-b pb-2">
+                <div class="flex items-center space-x-2 text-gray-700 font-semibold text-xs border-b border-gray-100 pb-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
@@ -134,26 +134,26 @@
                             : route('admin.pengembalian.index', ['search' => $peminjamNama]);
                     @endphp
 
-                    <div class="p-2.5 bg-gray-50 hover:bg-emerald-50/50 rounded-lg border border-gray-100 text-xs space-y-1.5 transition">
+                    <div class="p-3 bg-gray-50 hover:bg-emerald-50/50 rounded-lg border border-gray-100 text-sm space-y-1.5 transition">
                         <a href="{{ $targetUrl }}" class="block space-y-1">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center space-x-2 min-w-0">
                                     @if($isOverdue)
-                                        <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">Overdue</span>
+                                        <span class="bg-red-500 text-white text-xs font-semibold px-2 py-0.5 rounded shrink-0">Overdue</span>
                                     @else
-                                        <span class="bg-yellow-400 text-gray-900 text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">Hari ini</span>
+                                        <span class="bg-yellow-400 text-gray-900 text-xs font-semibold px-2 py-0.5 rounded shrink-0">Hari ini</span>
                                     @endif
-                                    <span class="font-bold text-gray-800 truncate">{{ $namaBarang }}</span>
+                                    <span class="font-semibold text-gray-900 truncate">{{ $namaBarang }}</span>
                                 </div>
-                                <span class="text-[11px] font-semibold text-[#073b2b] shrink-0">Proses &gt;</span>
+                                <span class="text-xs font-semibold text-[#073b2b] shrink-0">Proses &gt;</span>
                             </div>
 
-                            <p class="text-gray-500 text-[11px]">
+                            <p class="text-gray-600 text-xs">
                                 <span class="font-medium text-gray-700">Peminjam :</span> {{ $peminjamNama }}
                             </p>
 
                             @if($tglTenggat)
-                                <p class="text-gray-500 text-[11px]">
+                                <p class="text-gray-600 text-xs">
                                     <span class="font-medium text-gray-700">Tenggat :</span>
                                     {{ $tglTenggat->translatedFormat('d M Y') }}
                                     @if($waktuSelesai)
@@ -171,14 +171,14 @@
 
             <!-- Aktivitas Terbaru -->
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-                <div class="flex items-center space-x-2 text-gray-700 font-semibold text-xs border-b pb-2">
+                <div class="flex items-center space-x-2 text-gray-700 font-semibold text-xs border-b border-gray-100 pb-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <span>Aktivitas Terbaru</span>
                 </div>
 
-                <div class="space-y-3 text-xs pl-2 relative border-l-2 border-gray-200 ml-1">
+                <div class="relative ml-1.5 border-l-2 border-gray-200 space-y-3.5 py-0.5">
                     @forelse($aktivitasTerbaru ?? [] as $akt)
                         @php
                             $firstDetail = $akt->detailPeminjamans->first();
@@ -186,10 +186,10 @@
                             $namaBarang = $saranaObj->nama_sarana ?? ($saranaObj->nama_barang ?? 'Sarana');
                             $peminjamNama = $akt->user->name ?? ($akt->peminjam->name ?? 'User');
                             $dotColor = match($akt->status ?? '') {
-                                'disetujui', 'dipinjam' => 'bg-green-500',
-                                'selesai' => 'bg-blue-500',
-                                'ditolak' => 'bg-red-500',
-                                default => 'bg-yellow-400',
+                                'disetujui', 'dipinjam' => 'bg-green-500 ring-4 ring-white',
+                                'selesai' => 'bg-blue-500 ring-4 ring-white',
+                                'ditolak' => 'bg-red-500 ring-4 ring-white',
+                                default => 'bg-yellow-400 ring-4 ring-white',
                             };
                             $aksiText = match($akt->status ?? '') {
                                 'disetujui', 'dipinjam' => 'meminjam',
@@ -197,15 +197,15 @@
                                 'ditolak' => 'ditolak untuk',
                                 default => 'mengajukan',
                             };
-                           $jamWib = $akt->created_at ? \Carbon\Carbon::parse($akt->created_at)->timezone('Asia/Jakarta')->format('H.i') : '--.--';
-                            @endphp
-                            <div class="relative pl-3">
-                                <span class="w-2.5 h-2.5 {{ $dotColor }} rounded-full absolute -left-[18px] top-1"></span>
-                                <p class="text-gray-700">
-                                    <span class="font-bold">[{{ $jamWib }}] {{ $peminjamNama }}</span>
-                                    {{ $aksiText }} {{ $namaBarang }}
-                                </p>
-                            </div>
+                            $jamWib = $akt->created_at ? \Carbon\Carbon::parse($akt->created_at)->timezone('Asia/Jakarta')->format('H.i') : '--.--';
+                        @endphp
+                        <div class="relative pl-4">
+                            <span class="w-2.5 h-2.5 {{ $dotColor }} rounded-full absolute -left-[6px] top-1.5"></span>
+                            <p class="text-sm text-gray-700 leading-snug">
+                                <span class="font-semibold text-gray-900">[{{ $jamWib }}] {{ $peminjamNama }}</span>
+                                {{ $aksiText }} <span class="font-medium text-gray-800">{{ $namaBarang }}</span>
+                            </p>
+                        </div>
                     @empty
                         <p class="text-xs text-gray-400 text-center py-2">Belum ada aktivitas terbaru.</p>
                     @endforelse
@@ -274,11 +274,10 @@
                             color: '#374151'
                         }
                     },
-                    // Popup Tooltip Putih yang Rapi & Posisi Mengarah ke Bawah
                     tooltip: {
                         enabled: true,
-                        position: 'nearest',       // Mengikuti posisi kursor/bar secara presisi
-                        yAlign: 'top',             // Mengatur panah tooltip mengarah ke bawah
+                        position: 'nearest',
+                        yAlign: 'top',
                         backgroundColor: '#FFFFFF',
                         titleColor: '#0F261D',
                         bodyColor: '#374151',
@@ -294,7 +293,7 @@
                         boxPadding: 6,
                         usePointStyle: true,
                         titleFont: { size: 12, weight: '700' },
-                        bodyFont: { size: 11, weight: '500' },
+                        bodyFont: { size: 12, weight: '500' },
                         callbacks: {
                             title: function(context) {
                                 return 'Bulan ' + context[0].label;
@@ -312,8 +311,8 @@
                                 return `Tidak Tersedia: ${stokTidakTersedia} unit`;
                             }
                         },
-                        footerColor: '#DC2626',      // Warna merah tegas untuk status Tidak Tersedia
-                        footerFont: { size: 11, weight: '600' },
+                        footerColor: '#DC2626',
+                        footerFont: { size: 12, weight: '600' },
                         footerMarginTop: 8
                     }
                 },
@@ -324,7 +323,7 @@
                     },
                     y: {
                         beginAtZero: true,
-                        ticks: { precision: 0, color: '#6B7280', font: { size: 11 } },
+                        ticks: { precision: 0, color: '#6B7280', font: { size: 12 } },
                         grid: { color: '#E5E7EB' }
                     }
                 }
