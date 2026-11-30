@@ -172,16 +172,15 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
                                         </svg>
                                     </a>
-                                    <!-- Hapus -->
-                                    <form action="{{ route('admin.jurusan.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus jurusan ini?')" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="p-1.5 hover:text-red-600 hover:bg-gray-100 rounded-lg transition" title="Hapus">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                            </svg>
-                                        </button>
-                                    </form>
+                                    <!-- Hapus (Pop-up Modal) -->
+                                    <button type="button"
+                                            onclick="openDeleteJurusanModal('{{ route('admin.jurusan.destroy', $item->id) }}', '{{ addslashes($item->kode_jurusan ?? '') }}', '{{ addslashes($item->nama_jurusan ?? 'jurusan ini') }}')"
+                                            class="p-1.5 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                                            title="Hapus">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -205,4 +204,78 @@
     </div>
 
 </div>
+
+<!-- Modal Pop-up Konfirmasi Hapus Departemen / Jurusan -->
+<div id="deleteJurusanModal"
+     class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-xs">
+    <div class="flex min-h-full items-center justify-center p-4" onclick="closeDeleteJurusanModal()">
+        <div onclick="event.stopPropagation()"
+             class="bg-white rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-md p-6 sm:p-7 space-y-5">
+
+            <div class="flex items-start gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+
+                <div class="space-y-1">
+                    <h3 class="text-base font-bold text-gray-900">Hapus Departemen / Jurusan</h3>
+                    <p class="text-xs text-gray-500 leading-relaxed">
+                        Apakah Anda yakin ingin menghapus jurusan
+                        <span id="deleteJurusanName" class="font-semibold text-gray-900"></span>
+                        <span id="deleteJurusanCode" class="text-gray-400"></span>?
+                        Tindakan ini tidak dapat dibatalkan.
+                    </p>
+                </div>
+            </div>
+
+            <form id="deleteJurusanForm" method="POST" class="flex items-center justify-end gap-2.5 pt-1">
+                @csrf
+                @method('DELETE')
+
+                <button type="button"
+                        onclick="closeDeleteJurusanModal()"
+                        class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                    Batal
+                </button>
+
+                <button type="submit"
+                        class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer">
+                    Ya, Hapus
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openDeleteJurusanModal(actionUrl, kode = '', nama = '') {
+        const modal = document.getElementById('deleteJurusanModal');
+        const form = document.getElementById('deleteJurusanForm');
+        const nameEl = document.getElementById('deleteJurusanName');
+        const codeEl = document.getElementById('deleteJurusanCode');
+
+        if (form) form.action = actionUrl;
+        if (nameEl) nameEl.textContent = nama || 'ini';
+        if (codeEl) codeEl.textContent = kode ? `(${kode})` : '';
+
+        if (modal) {
+            modal.classList.remove('hidden');
+        }
+    }
+
+    function closeDeleteJurusanModal() {
+        const modal = document.getElementById('deleteJurusanModal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeDeleteJurusanModal();
+        }
+    });
+</script>
 @endsection
