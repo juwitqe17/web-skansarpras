@@ -2,10 +2,295 @@
 
 @section('page-content')
 
-<div class="space-y-6">
+<style>
+    /* Elemen khusus laporan: disembunyikan di layar, tampil saat cetak */
+    .print-only {
+        display: none;
+    }
+
+    @media print {
+        @page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+
+        /* Pastikan warna latar ikut tercetak ke PDF */
+        *, *::before, *::after {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        aside,
+        header,
+        nav,
+        .no-print,
+        .print\:hidden,
+        #jadwalPopover {
+            display: none !important;
+        }
+
+        .print-only {
+            display: block !important;
+        }
+
+        .print-break {
+            break-before: page;
+            page-break-before: always;
+        }
+
+        html,
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            background: #ffffff !important;
+            overflow: visible !important;
+        }
+
+        /* Reset padding & margin pada wrapper layout (sidebar, dll) agar laporan mentok ke kiri.
+           Isi laporan (#laporan-jadwal) sengaja dikecualikan supaya spasinya tidak rusak. */
+        main,
+        main > div,
+        main > div > div,
+        [class*="pl-"]:not(#laporan-jadwal):not(#laporan-jadwal *),
+        [class*="ml-"]:not(#laporan-jadwal):not(#laporan-jadwal *),
+        [class*="px-"]:not(#laporan-jadwal):not(#laporan-jadwal *),
+        [class*="mx-"]:not(#laporan-jadwal):not(#laporan-jadwal *) {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+
+        .shadow-sm,
+        .shadow-md,
+        .shadow-lg,
+        .shadow-xl {
+            box-shadow: none !important;
+        }
+
+        /* Jarak antar bagian laporan dibuat lebih rapat */
+        #laporan-jadwal > * + * {
+            margin-top: 10px !important;
+        }
+
+        /* ---------- KALENDER ---------- */
+        .cal-head {
+            background: #073b2b !important;
+        }
+
+        .cal-head > div {
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            padding-top: 6px !important;
+            padding-bottom: 6px !important;
+            font-size: 10px !important;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .print-calendar-cell {
+            min-height: 62px !important;
+            padding: 4px !important;
+            border-color: #d1d5db !important;
+        }
+
+        .print-weekend {
+            background: #f8fafc !important;
+        }
+
+        .jadwal-item {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            padding: 2px 5px !important;
+            font-size: 9px !important;
+            border-left-width: 3px !important;
+        }
+
+        /* ---------- TABEL RINCIAN ---------- */
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10.5px;
+            color: #1f2937;
+        }
+
+        .report-table thead {
+            display: table-header-group;
+        }
+
+        .report-table th {
+            background: #073b2b !important;
+            color: #ffffff !important;
+            padding: 7px 8px;
+            text-align: left;
+            font-size: 9.5px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .report-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+
+        .report-table tbody tr:nth-child(even) td {
+            background: #f8fafc !important;
+        }
+
+        .report-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+    }
+</style>
+
+@php
+    $namaJurusanAktif = $selectedJurusan
+        ? optional($jurusans->firstWhere('id', $selectedJurusan))->nama_jurusan
+        : 'Semua Jurusan';
+
+    $labelStatusAktif = match($selectedStatus) {
+        'berlangsung' => 'Berlangsung',
+        'selesai' => 'Selesai',
+        default => 'Semua Status',
+    };
+
+    $awalKalender = $bulan->copy()
+        ->startOfMonth()
+        ->startOfWeek(\Carbon\Carbon::MONDAY);
+
+    $akhirKalender = $bulan->copy()
+        ->endOfMonth()
+        ->endOfWeek(\Carbon\Carbon::SUNDAY);
+
+    $tanggalKalender = [];
+    $tanggal = $awalKalender->copy();
+
+    while ($tanggal->lte($akhirKalender)) {
+        $tanggalKalender[] = $tanggal->copy();
+        $tanggal->addDay();
+    }
+
+    $jadwalPerTanggal = $jadwals->groupBy(function ($jadwal) {
+        return \Carbon\Carbon::parse($jadwal->tanggal)->format('Y-m-d');
+    });
+
+    // ===== DATA UNTUK LAPORAN CETAK / PDF =====
+    $jadwalBulanIni = $jadwals->filter(function ($jadwal) use ($bulan) {
+        return \Carbon\Carbon::parse($jadwal->tanggal)->isSameMonth($bulan);
+    });
+
+    $totalJadwal      = $jadwalBulanIni->count();
+    $totalBerlangsung = $jadwalBulanIni->where('status', 'berlangsung')->count();
+    $totalSelesai     = $jadwalBulanIni->where('status', 'selesai')->count();
+    $totalSarana      = $jadwalBulanIni->pluck('sarana.nama_sarana')->filter()->unique()->count();
+
+    $rincianJadwal = $jadwalBulanIni
+        ->sortBy(function ($jadwal) {
+            return \Carbon\Carbon::parse($jadwal->tanggal)->format('Y-m-d')
+                . ' '
+                . \Carbon\Carbon::parse($jadwal->waktu_mulai)->format('H:i');
+        })
+        ->values();
+@endphp
+
+<div id="laporan-jadwal" class="space-y-6">
+
+    {{-- ========================================================= --}}
+    {{-- KOP LAPORAN (HANYA MUNCUL SAAT PRINT / PDF) --}}
+    {{-- ========================================================= --}}
+    <div class="print-only rounded-2xl border border-gray-200 bg-white p-4">
+
+        {{-- Judul & periode --}}
+        <div class="flex items-center justify-between gap-4 border-b-2 border-[#073b2b] pb-3">
+
+            <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 p-1.5">
+                    <img
+                        src="{{ asset('images/logo.png') }}"
+                        alt="Logo SMK Negeri 1 Purwosari"
+                        onerror="this.style.display='none'"
+                        class="h-full w-full object-contain"
+                    >
+                </div>
+
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#32846b]">
+                        SMK Negeri 1 Purwosari
+                    </p>
+                    <p class="text-lg font-extrabold leading-tight tracking-tight text-[#073b2b]">
+                        Laporan Jadwal Penggunaan Sarana &amp; Prasarana
+                    </p>
+                </div>
+            </div>
+
+            <div class="rounded-xl bg-[#073b2b]/5 px-4 py-2 text-right ring-1 ring-[#073b2b]/15">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-500">
+                    Periode
+                </p>
+                <p class="text-base font-extrabold leading-tight tracking-tight text-[#073b2b]">
+                    {{ $bulan->translatedFormat('F Y') }}
+                </p>
+            </div>
+
+        </div>
+
+        {{-- Filter aktif --}}
+        <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl bg-gray-50 px-3.5 py-2 text-[11px] text-gray-700 ring-1 ring-gray-200">
+            <span><strong class="font-semibold text-gray-900">Jurusan:</strong> {{ $namaJurusanAktif }}</span>
+            <span><strong class="font-semibold text-gray-900">Status:</strong> {{ $labelStatusAktif }}</span>
+            <span><strong class="font-semibold text-gray-900">Pencarian:</strong> {{ filled($search) ? '"' . $search . '"' : 'Semua' }}</span>
+            <span class="ml-auto text-gray-500">
+                Dicetak: {{ now()->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB
+            </span>
+        </div>
+
+        {{-- Ringkasan angka --}}
+        <div class="mt-3 grid grid-cols-4 gap-3">
+
+            <div class="rounded-xl border border-gray-200 border-l-4 border-l-[#073b2b] bg-white px-3.5 py-2">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Total Jadwal</p>
+                <p class="text-xl font-extrabold leading-tight text-gray-900">{{ $totalJadwal }}</p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 border-l-4 border-l-emerald-500 bg-white px-3.5 py-2">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Berlangsung</p>
+                <p class="text-xl font-extrabold leading-tight text-emerald-700">{{ $totalBerlangsung }}</p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 border-l-4 border-l-gray-400 bg-white px-3.5 py-2">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Selesai</p>
+                <p class="text-xl font-extrabold leading-tight text-gray-700">{{ $totalSelesai }}</p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 border-l-4 border-l-[#32846b] bg-white px-3.5 py-2">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Sarana Digunakan</p>
+                <p class="text-xl font-extrabold leading-tight text-[#073b2b]">{{ $totalSarana }}</p>
+            </div>
+
+        </div>
+
+        {{-- Keterangan warna --}}
+        <div class="mt-3 flex items-center gap-5 text-[10px] text-gray-600">
+            <span class="font-semibold text-gray-700">Keterangan:</span>
+            <span class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Sedang Berlangsung
+            </span>
+            <span class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-gray-400"></span> Selesai
+            </span>
+        </div>
+
+    </div>
 
     {{-- HEADER --}}
-    <div>
+    <div class="no-print">
         <h1 class="text-2xl font-bold text-gray-900">
             Manajemen Jadwal Penggunaan
         </h1>
@@ -15,14 +300,13 @@
         </p>
     </div>
 
-
     {{-- FILTER & CONTROL --}}
-    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+    <div class="no-print print:hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
 
         {{-- BARIS 1 : PERIODE --}}
         <div class="flex flex-col gap-5">
 
-            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 
                 {{-- PERIODE --}}
                 <div>
@@ -30,7 +314,7 @@
                         Periode
                     </p>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
 
                         <a
                             href="{{ route('admin.jadwal.index', [
@@ -66,15 +350,11 @@
                             Hari ini
                         </a>
 
-                        {{-- EXPORT PDF --}}
-                        <a
-                            href="{{ route('admin.jadwal.index', [
-                                'bulan' => $bulan->format('Y-m'),
-                                'jurusan_id' => $selectedJurusan,
-                                'status' => $selectedStatus,
-                                'search' => $search,
-                            ]) }}"
-                            class="ml-1 flex h-10 items-center gap-2 rounded-xl bg-[#0f2e24] px-4 text-sm font-semibold text-white transition hover:bg-[#163f32]"
+                        {{-- EXPORT PDF (CETAK BROWSER) --}}
+                        <button
+                            type="button"
+                            onclick="exportJadwalPdf()"
+                            class="ml-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#0f2e24] px-4 text-sm font-semibold text-white transition hover:bg-[#163f32]"
                         >
                             <svg
                                 class="h-4 w-4"
@@ -91,13 +371,12 @@
                             </svg>
 
                             Export PDF
-                        </a>
+                        </button>
 
                     </div>
                 </div>
 
             </div>
-
 
             {{-- BARIS 2 : FILTER & SEARCH --}}
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -117,6 +396,22 @@
                             name="bulan"
                             value="{{ $bulan->format('Y-m') }}"
                         >
+
+                        @if($selectedStatus)
+                            <input
+                                type="hidden"
+                                name="status"
+                                value="{{ $selectedStatus }}"
+                            >
+                        @endif
+
+                        @if(filled($search))
+                            <input
+                                type="hidden"
+                                name="search"
+                                value="{{ $search }}"
+                            >
+                        @endif
 
                         <select
                             name="jurusan_id"
@@ -139,7 +434,6 @@
                     </form>
                 </div>
 
-
                 {{-- STATUS --}}
                 <div>
                     <p class="mb-2 text-xs font-medium text-gray-500">
@@ -161,6 +455,14 @@
                                 type="hidden"
                                 name="jurusan_id"
                                 value="{{ $selectedJurusan }}"
+                            >
+                        @endif
+
+                        @if(filled($search))
+                            <input
+                                type="hidden"
+                                name="search"
+                                value="{{ $search }}"
                             >
                         @endif
 
@@ -189,7 +491,6 @@
                         </select>
                     </form>
                 </div>
-
 
                 {{-- SEARCH --}}
                 <div>
@@ -254,9 +555,8 @@
 
     </div>
 
-
-    {{-- KETERANGAN STATUS --}}
-    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+    {{-- KETERANGAN STATUS (di PDF diganti keterangan ringkas di kop laporan) --}}
+    <div class="no-print rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
 
         <div class="flex flex-wrap items-center gap-5 text-xs text-gray-600">
 
@@ -269,11 +569,6 @@
                 Sedang Berlangsung
             </span>
 
-            {{-- <span class="flex items-center gap-2">
-                <span class="h-3 w-3 rounded-full bg-blue-500"></span>
-                Terjadwal
-            </span> --}}
-
             <span class="flex items-center gap-2">
                 <span class="h-3 w-3 rounded-full bg-gray-400"></span>
                 Selesai
@@ -283,34 +578,11 @@
 
     </div>
 
-    @php
-        $awalKalender = $bulan->copy()
-            ->startOfMonth()
-            ->startOfWeek(\Carbon\Carbon::MONDAY);
-
-        $akhirKalender = $bulan->copy()
-            ->endOfMonth()
-            ->endOfWeek(\Carbon\Carbon::SUNDAY);
-
-        $tanggalKalender = [];
-        $tanggal = $awalKalender->copy();
-
-        while ($tanggal->lte($akhirKalender)) {
-            $tanggalKalender[] = $tanggal->copy();
-            $tanggal->addDay();
-        }
-
-        $jadwalPerTanggal = $jadwals->groupBy(function ($jadwal) {
-            return \Carbon\Carbon::parse($jadwal->tanggal)->format('Y-m-d');
-        });
-    @endphp
-
-
-    {{-- CALENDAR --}}
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    {{-- CALENDAR (TETAP MUNCUL SAAT PRINT) --}}
+    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
         {{-- HEADER HARI --}}
-        <div class="grid grid-cols-7 border-b border-gray-200 bg-gray-50">
+        <div class="cal-head grid grid-cols-7 border-b border-gray-200 bg-gray-50">
 
             @foreach([
                 'Senin',
@@ -322,14 +594,13 @@
                 'Minggu'
             ] as $hari)
 
-                <div class="px-4 py-3 text-center text-xs font-semibold text-gray-600">
+                <div class="border-r border-gray-200 px-2 py-2.5 text-center text-xs font-semibold text-gray-600 last:border-r-0">
                     {{ $hari }}
                 </div>
 
             @endforeach
 
         </div>
-
 
         {{-- GRID TANGGAL --}}
         <div class="grid grid-cols-7">
@@ -347,23 +618,22 @@
                     $diluarBulan = $tanggal->month !== $bulan->month;
                 @endphp
 
-                {{-- Diubah: min-h diperkecil dari 130px ke 100px agar lebih proporsional, dan warna luar bulan lebih kontras (bg-gray-100/80) --}}
                 <div
-                    class="relative min-h-[100px] border-b border-r border-gray-200 p-2.5
-                    {{ $diluarBulan ? 'bg-gray-200/80' : 'bg-white' }}"
+                    class="print-calendar-cell relative min-h-[100px] border-b border-r border-gray-200 p-2.5
+                    {{ $diluarBulan ? 'bg-gray-200/80' : 'bg-white' }}
+                    {{ (!$diluarBulan && $tanggal->isWeekend()) ? 'print-weekend' : '' }}"
                 >
 
                     {{-- NOMOR TANGGAL --}}
                     <div
-                        class="mb-2 text-right text-xs font-medium
+                        class="mb-1.5 text-right text-xs font-medium
                         {{ $diluarBulan ? 'text-gray-400 font-normal' : ($tanggal->isToday() ? 'text-emerald-800 font-bold' : 'text-gray-700') }}"
                     >
                         {{ $tanggal->day }}
                     </div>
 
-
                     {{-- JADWAL --}}
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
 
                         @foreach($jadwalHariIni as $jadwal)
 
@@ -384,14 +654,13 @@
 
                             @endphp
 
-
                             <button
                                 type="button"
                                 onclick="openJadwal({{ $jadwal->id }}, event)"
-                                class="jadwal-item w-full rounded-lg border-l-4 px-2 py-1.5 text-left text-xs transition hover:brightness-95 {{ $statusClass }}"
+                                class="jadwal-item w-full cursor-pointer rounded-lg border-l-4 px-2 py-1.5 text-left text-xs transition hover:brightness-95 {{ $statusClass }}"
                             >
 
-                                <div class="font-semibold truncate">
+                                <div class="truncate font-semibold">
                                     {{ \Carbon\Carbon::parse($jadwal->waktu_mulai)->format('H:i') }}
                                     -
                                     {{ \Carbon\Carbon::parse($jadwal->waktu_selesai)->format('H:i') }}
@@ -413,6 +682,94 @@
 
         </div>
 
+    </div>
+
+    {{-- ========================================================= --}}
+    {{-- RINCIAN JADWAL (HANYA MUNCUL SAAT PRINT / PDF, HALAMAN 2) --}}
+    {{-- ========================================================= --}}
+    @if($rincianJadwal->isNotEmpty())
+        <div class="print-only print-break rounded-2xl border border-gray-200 bg-white p-4">
+
+            <div class="flex items-end justify-between border-b-2 border-[#073b2b] pb-2">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#32846b]">
+                        Rincian
+                    </p>
+                    <p class="text-base font-extrabold leading-tight tracking-tight text-[#073b2b]">
+                        Daftar Jadwal Penggunaan &ndash; {{ $bulan->translatedFormat('F Y') }}
+                    </p>
+                </div>
+
+                <span class="rounded-full bg-[#073b2b]/10 px-3 py-1 text-[11px] font-semibold text-[#073b2b]">
+                    {{ $totalJadwal }} jadwal
+                </span>
+            </div>
+
+            <table class="report-table mt-3">
+                <thead>
+                    <tr>
+                        <th style="width: 4%;">No</th>
+                        <th style="width: 11%;">Tanggal</th>
+                        <th style="width: 10%;">Waktu</th>
+                        <th style="width: 19%;">Sarana</th>
+                        <th style="width: 13%;">Jurusan</th>
+                        <th style="width: 14%;">Peminjam</th>
+                        <th style="width: 19%;">Keperluan</th>
+                        <th style="width: 10%;">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach($rincianJadwal as $i => $jadwal)
+
+                        @php
+                            $statusPill = match($jadwal->status) {
+                                'berlangsung' => 'bg-emerald-100 text-emerald-800',
+                                'selesai'     => 'bg-gray-100 text-gray-600',
+                                default       => 'bg-blue-100 text-blue-700',
+                            };
+
+                            $statusLabel = match($jadwal->status) {
+                                'berlangsung' => 'Berlangsung',
+                                'selesai'     => 'Selesai',
+                                default       => ucfirst((string) $jadwal->status),
+                            };
+                        @endphp
+
+                        <tr>
+                            <td>{{ $i + 1 }}</td>
+                            <td class="whitespace-nowrap">{{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('d M Y') }}</td>
+                            <td class="whitespace-nowrap">
+                                {{ \Carbon\Carbon::parse($jadwal->waktu_mulai)->format('H:i') }}
+                                &ndash;
+                                {{ \Carbon\Carbon::parse($jadwal->waktu_selesai)->format('H:i') }}
+                            </td>
+                            <td>
+                                <strong class="text-gray-900">{{ $jadwal->sarana->nama_sarana ?? '-' }}</strong>
+                                <br>
+                                <span class="text-[9.5px] text-gray-500">{{ $jadwal->sarana->kode_sarana ?? '-' }}</span>
+                            </td>
+                            <td>{{ $jadwal->sarana->jurusan->nama_jurusan ?? '-' }}</td>
+                            <td>{{ $jadwal->peminjaman->user->name ?? '-' }}</td>
+                            <td>{{ $jadwal->peminjaman->keperluan ?? '-' }}</td>
+                            <td>
+                                <span class="inline-block rounded-full px-2 py-0.5 text-[9.5px] font-semibold {{ $statusPill }}">
+                                    {{ $statusLabel }}
+                                </span>
+                            </td>
+                        </tr>
+
+                    @endforeach
+                </tbody>
+            </table>
+
+        </div>
+    @endif
+
+    {{-- PENUTUP LAPORAN (HANYA MUNCUL SAAT PRINT / PDF) --}}
+    <div class="print-only border-t border-gray-200 pt-2 text-[10px] text-gray-500">
+        Dokumen ini dihasilkan otomatis oleh SkanSarpras &middot; SMK Negeri 1 Purwosari
+        &middot; {{ now()->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB
     </div>
 
 </div>
@@ -442,13 +799,12 @@
             <button
                 type="button"
                 onclick="closeJadwal()"
-                class="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100"
+                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-gray-100"
             >
                 ×
             </button>
 
         </div>
-
 
         {{-- TITLE --}}
         <div class="mt-4">
@@ -469,7 +825,6 @@
 
         </div>
 
-
         {{-- DETAIL --}}
         <div class="mt-5 space-y-4">
 
@@ -486,7 +841,6 @@
                 </p>
             </div>
 
-
             <div>
                 <p class="text-xs font-medium text-gray-400">
                     Waktu
@@ -499,7 +853,6 @@
                     -
                 </p>
             </div>
-
 
             <div>
                 <p class="text-xs font-medium text-gray-400">
@@ -515,7 +868,6 @@
             </div>
 
         </div>
-
 
         {{-- BUTTON --}}
         <div class="mt-5 flex justify-end">
@@ -557,12 +909,17 @@
     });
 @endphp
 
-{{-- DATA UNTUK POPOVER --}}
+{{-- DATA & INTERAKSI --}}
 <script>
     const jadwalData = @json($jadwalData);
 
+    function exportJadwalPdf() {
+        closeJadwal();
+        window.print();
+    }
+
     function openJadwal(id, event) {
-        event.stopPropagation(); // Mencegah event klik langsung menutup popover
+        event.stopPropagation();
 
         const jadwal = jadwalData.find(item => item.id === id);
         if (!jadwal) return;
@@ -572,7 +929,6 @@
         document.getElementById('popoverPeminjam').textContent = jadwal.peminjam;
         document.getElementById('popoverWaktu').textContent = `${jadwal.tanggal} • ${jadwal.waktu_mulai} - ${jadwal.waktu_selesai}`;
         document.getElementById('popoverKeperluan').textContent = jadwal.keperluan;
-        document.getElementById('popoverDetail').href = `/admin/jadwal/${jadwal.id}`;
 
         const status = document.getElementById('popoverStatus');
         if (jadwal.status === 'berlangsung') {
@@ -582,7 +938,7 @@
             status.textContent = 'Selesai';
             status.className = 'rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600';
         }
-        
+
         const detailLink = document.getElementById('popoverDetail');
         if (detailLink) {
             detailLink.href = jadwal.detail_url || '{{ route('admin.pengembalian.index') }}';
@@ -613,12 +969,10 @@
         document.getElementById('jadwalPopover').classList.add('hidden');
     }
 
-    // Menutup popover saat halaman digulir (scroll) agar tidak stuck
     window.addEventListener('scroll', function() {
         closeJadwal();
     }, { passive: true });
 
-    // Menutup popover ketika area luar diklik
     document.addEventListener('click', function(event) {
         const popover = document.getElementById('jadwalPopover');
         if (!popover.contains(event.target) && !event.target.closest('.jadwal-item')) {
